@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <WindowsSdkPackageVersion>10.0.26100.80</WindowsSdkPackageVersion>
+    <AssemblyName>WSLC.PowerShell</AssemblyName>
+    <RootNamespace>WSLC.PowerShell</RootNamespace>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <PublishDir>$(SolutionDir)\Artifacts\Output\</PublishDir>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Release'">
+    <DebugType>None</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Management.Automation" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.WSL.Containers" />
+    <Content Include="WSLC.psd1" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="WSLC.format.ps1xml" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="WSLC.types.ps1xml" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

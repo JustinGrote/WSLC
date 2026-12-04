@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <PackageVersion Include="System.Management.Automation" Version="7.6.10" PrivateAssets="all" />
+    <PackageVersion Include="Microsoft.WSL.Containers" Version="3.0.5" />
+  </ItemGroup>
+</Project>

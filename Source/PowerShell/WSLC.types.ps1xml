@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Types>
+  <Type>
+    <Name>Microsoft.WSL.Containers.Container</Name>
+    <Members>
+      <ScriptProperty>
+        <Name>ContainerId</Name>
+        <GetScriptBlock>if ($this.Id.Length -gt 12) { $this.Id.Substring(0, 12) } else { $this.Id }</GetScriptBlock>
+      </ScriptProperty>
+    </Members>
+  </Type>
+  <Type>
+    <Name>Microsoft.WSL.Containers.ImageInfo</Name>
+    <Members>
+      <ScriptProperty>
+        <Name>ImageId</Name>
+        <GetScriptBlock>
+          $digest = $this.GetSha256String()
+          if ($null -ne $digest) {
+            if ($digest.Length -gt 12) { $digest.Substring(0, 12) } else { $digest }
+          }
+        </GetScriptBlock>
+      </ScriptProperty>
+      <ScriptProperty>
+        <Name>FormattedSize</Name>
+        <GetScriptBlock>
+          if ($this.Size -ge 1TB) { '{0:N2} TB' -f ($this.Size / 1TB) }
+          elseif ($this.Size -ge 1GB) { '{0:N2} GB' -f ($this.Size / 1GB) }
+          elseif ($this.Size -ge 1MB) { '{0:N2} MB' -f ($this.Size / 1MB) }
+          else { '{0:N2} KB' -f ($this.Size / 1KB) }
+        </GetScriptBlock>
+      </ScriptProperty>
+    </Members>
+  </Type>
+  <Type>
+    <Name>Microsoft.WSL.Containers.NetworkInfo</Name>
+    <Members>
+      <ScriptProperty>
+        <Name>NetworkId</Name>
+        <GetScriptBlock>if ($this.Id.Length -gt 12) { $this.Id.Substring(0, 12) } else { $this.Id }</GetScriptBlock>
+      </ScriptProperty>
+      <ScriptProperty>
+        <Name>FormattedIPv4Subnet</Name>
+        <GetScriptBlock>if ($null -ne $this.IPv4Subnet) { '{0}/{1}' -f $this.IPv4Subnet.CanonicalName, $this.IPv4SubnetPrefixLength }</GetScriptBlock>
+      </ScriptProperty>
+    </Members>
+  </Type>
+</Types>

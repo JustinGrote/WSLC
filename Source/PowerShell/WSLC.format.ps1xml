@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Configuration>
+  <ViewDefinitions>
+    <View>
+      <Name>WslcSession</Name>
+      <ViewSelectedBy>
+        <TypeName>WSLC.PowerShell.WslcSession</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader />
+          <TableColumnHeader />
+          <TableColumnHeader />
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>DefaultRepositoryUrl</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>StoragePath</PropertyName></TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>WSLContainer</Name>
+      <ViewSelectedBy>
+        <TypeName>Microsoft.WSL.Containers.Container</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader />
+          <TableColumnHeader />
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>ContainerId</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>State</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>WSLImage</Name>
+      <ViewSelectedBy>
+        <TypeName>Microsoft.WSL.Containers.ImageInfo</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader />
+          <TableColumnHeader />
+          <TableColumnHeader />
+          <TableColumnHeader />
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>Name</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>ImageId</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>FormattedSize</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>CreatedTimestamp</PropertyName>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+    <View>
+      <Name>WSLNetwork</Name>
+      <ViewSelectedBy>
+        <TypeName>Microsoft.WSL.Containers.NetworkInfo</TypeName>
+      </ViewSelectedBy>
+      <TableControl>
+        <TableHeaders>
+          <TableColumnHeader><Label>NETWORK ID</Label><Width>24</Width></TableColumnHeader>
+          <TableColumnHeader><Width>24</Width></TableColumnHeader>
+          <TableColumnHeader><Width>12</Width></TableColumnHeader>
+          <TableColumnHeader><Label>IPV4 SUBNET</Label><Width>20</Width></TableColumnHeader>
+          <TableColumnHeader><Width>24</Width></TableColumnHeader>
+        </TableHeaders>
+        <TableRowEntries>
+          <TableRowEntry>
+            <TableColumnItems>
+              <TableColumnItem>
+                <PropertyName>NetworkId</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Driver</PropertyName></TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>FormattedIPv4Subnet</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>CreatedTimestamp</PropertyName>
+                <FormatString>{0:yyyy-MM-dd HH:mm:ss}</FormatString>
+              </TableColumnItem>
+            </TableColumnItems>
+          </TableRowEntry>
+        </TableRowEntries>
+      </TableControl>
+    </View>
+  </ViewDefinitions>
+</Configuration>
