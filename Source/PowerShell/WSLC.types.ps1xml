@@ -7,18 +7,43 @@
         <Name>ContainerId</Name>
         <GetScriptBlock>if ($this.Id.Length -gt 12) { $this.Id.Substring(0, 12) } else { $this.Id }</GetScriptBlock>
       </ScriptProperty>
+      <ScriptProperty>
+        <Name>ContainerInfo</Name>
+        <GetScriptBlock>[WSLC.PowerShell.GetWslContainerCommand]::ReadInspect($this)</GetScriptBlock>
+      </ScriptProperty>
     </Members>
   </Type>
   <Type>
     <Name>Microsoft.WSL.Containers.ImageInfo</Name>
     <Members>
       <ScriptProperty>
-        <Name>ImageId</Name>
+        <Name>Id</Name>
         <GetScriptBlock>
-          $digest = $this.GetSha256String()
-          if ($null -ne $digest) {
-            if ($digest.Length -gt 12) { $digest.Substring(0, 12) } else { $digest }
+          try {
+            $digest = [WSLC.PowerShell.ImageInfoExtensions]::GetSha256String($this)
+            if ($null -eq $digest) {"INVALID"}
+            if ($null -ne $digest) {
+              if ($digest.Length -gt 12) { $digest.Substring(0, 12) } else { $digest }
+            }
+          } catch {
+            "ERROR: $($_.Exception.Message)"
           }
+        </GetScriptBlock>
+      </ScriptProperty>
+      <ScriptProperty>
+        <Name>Image</Name>
+        <GetScriptBlock>
+          $separator = $this.Name.LastIndexOf(':')
+          $slash = $this.Name.LastIndexOf('/')
+          if ($separator -gt $slash) { $this.Name.Substring(0, $separator) } else { $this.Name }
+        </GetScriptBlock>
+      </ScriptProperty>
+      <ScriptProperty>
+        <Name>Tag</Name>
+        <GetScriptBlock>
+          $separator = $this.Name.LastIndexOf(':')
+          $slash = $this.Name.LastIndexOf('/')
+          if ($separator -gt $slash) { $this.Name.Substring($separator + 1) } else { '' }
         </GetScriptBlock>
       </ScriptProperty>
       <ScriptProperty>

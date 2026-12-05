@@ -32,15 +32,27 @@
         <TableHeaders>
           <TableColumnHeader />
           <TableColumnHeader />
+          <TableColumnHeader />
+          <TableColumnHeader />
+          <TableColumnHeader />
         </TableHeaders>
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>ContainerId</PropertyName>
+                <ScriptBlock>$_.ContainerInfo.Name</ScriptBlock>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>State</PropertyName>
+                <ScriptBlock>$_.ContainerInfo.State.Status</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>$_.ContainerInfo.Config.Image</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>$_.ContainerInfo.State.StartedAt</ScriptBlock>
+              </TableColumnItem>
+              <TableColumnItem>
+                <ScriptBlock>$_.ContainerInfo.State.FinishedAt</ScriptBlock>
               </TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>
@@ -58,15 +70,19 @@
           <TableColumnHeader />
           <TableColumnHeader />
           <TableColumnHeader />
+          <TableColumnHeader />
         </TableHeaders>
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
               <TableColumnItem>
-                <PropertyName>Name</PropertyName>
+                <PropertyName>Image</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
-                <PropertyName>ImageId</PropertyName>
+                <PropertyName>Tag</PropertyName>
+              </TableColumnItem>
+              <TableColumnItem>
+                <PropertyName>Id</PropertyName>
               </TableColumnItem>
               <TableColumnItem>
                 <PropertyName>FormattedSize</PropertyName>

@@ -1,6 +1,9 @@
 using System.Management.Automation;
 using Microsoft.WSL.Containers;
 using Windows.Security.Cryptography;
+using System.Runtime.InteropServices.WindowsRuntime;
+using WinRT;
+using Windows.Storage.Streams;
 
 namespace WSLC.PowerShell;
 
@@ -10,7 +13,7 @@ public static class ImageInfoExtensions
     {
         return image.Sha256 is null
             ? null
-            : CryptographicBuffer.EncodeToHexString(image.Sha256).ToLowerInvariant();
+            : CryptographicBuffer.EncodeToHexString(image.Sha256.As<IBuffer>()).ToLowerInvariant();
     }
 }
 

@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using System.Text.Json;
 using Microsoft.WSL.Containers;
 
 namespace WSLC.PowerShell;
@@ -112,6 +113,20 @@ public sealed class GetWslContainerCommand : WslcCommand
 {
     [Parameter(Position = 0)]
     public string[] Identity { get; set; } = [];
+
+    public static ContainerInfo ReadInspect(Container container)
+    {
+        ArgumentNullException.ThrowIfNull(container);
+
+        var json = container.Inspect();
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            throw new JsonException("The container inspection response was empty.");
+        }
+
+        return JsonSerializer.Deserialize<ContainerInfo>(json)
+            ?? throw new JsonException("The container inspection response could not be deserialized.");
+    }
 
     protected override void ProcessRecord()
     {

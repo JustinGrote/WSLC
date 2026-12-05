@@ -1,5 +1,5 @@
 param(
-    [string]$ModulePath = (Join-Path $PSScriptRoot '..\Artifacts\Output\PowerShell.WSLC.psd1')
+    [string]$ModulePath = (Join-Path $PSScriptRoot '..\Artifacts\Output\WSLC.psd1')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,6 +20,15 @@ $withoutSession = @(
 ).Name
 if ($withoutSession) {
     throw "Cmdlets missing -Session: $($withoutSession -join ', ')."
+}
+
+$connectCommand = Get-Command Connect-WSLC
+if (-not $connectCommand.Parameters.ContainsKey('UserCLI')) {
+    throw 'Connect-WSLC is missing -UserCLI.'
+}
+$userCLISet = $connectCommand.ParameterSets | Where-Object Name -eq 'UserCLI'
+if (-not $userCLISet -or $userCLISet.Parameters.Name -contains 'Name' -or $userCLISet.Parameters.Name -contains 'StoragePath') {
+    throw 'The UserCLI parameter set does not select the correct session parameters.'
 }
 
 foreach ($commandName in 'Start-WSLContainer', 'Stop-WSLContainer', 'Remove-WSLContainer') {
@@ -68,10 +77,13 @@ if ($framework -notlike '.NETCoreApp,Version=v10.0*') {
     throw "Unexpected target framework: $framework."
 }
 
-foreach ($customProperty in 'ContainerId', 'ImageId', 'FormattedSize', 'NetworkId', 'FormattedIPv4Subnet') {
+foreach ($customProperty in 'ContainerId', 'ContainerInfo', 'Id', 'Image', 'Tag', 'FormattedSize', 'NetworkId', 'FormattedIPv4Subnet') {
     $typeName = switch ($customProperty) {
         'ContainerId' { 'Microsoft.WSL.Containers.Container' }
-        'ImageId' { 'Microsoft.WSL.Containers.ImageInfo' }
+        'ContainerInfo' { 'Microsoft.WSL.Containers.Container' }
+        'Id' { 'Microsoft.WSL.Containers.ImageInfo' }
+        'Image' { 'Microsoft.WSL.Containers.ImageInfo' }
+        'Tag' { 'Microsoft.WSL.Containers.ImageInfo' }
         'FormattedSize' { 'Microsoft.WSL.Containers.ImageInfo' }
         'NetworkId' { 'Microsoft.WSL.Containers.NetworkInfo' }
         'FormattedIPv4Subnet' { 'Microsoft.WSL.Containers.NetworkInfo' }

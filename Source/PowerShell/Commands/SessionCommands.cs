@@ -24,17 +24,20 @@ public sealed class DefaultRepositoryUriCompleter : IArgumentCompleter
     }
 }
 
-[Cmdlet(VerbsCommunications.Connect, "WSLC")]
+[Cmdlet(VerbsCommunications.Connect, "WSLC", DefaultParameterSetName = "Default")]
 [OutputType(typeof(WslcSession))]
 public sealed class ConnectCommand : PSCmdlet
 {
-    [Parameter(Position = 0)]
+    [Parameter(Position = 0, ParameterSetName = "Default")]
     [ValidateNotNullOrEmpty]
     public string? Name { get; set; }
 
-    [Parameter]
+    [Parameter(ParameterSetName = "Default")]
     [ValidateNotNullOrEmpty]
     public string? StoragePath { get; set; }
+
+    [Parameter(Mandatory = true, ParameterSetName = "UserCLI")]
+    public SwitchParameter UserCLI { get; set; }
 
     [Parameter]
     [ValidateNotNullOrEmpty]
@@ -46,7 +49,24 @@ public sealed class ConnectCommand : PSCmdlet
 
     protected override void ProcessRecord()
     {
-        var session = WslcSessionState.Connect(Name, StoragePath, DefaultRepositoryUri);
+        WslcSession session;
+        if (UserCLI)
+        {
+            WriteWarning("Interacting with the User CLI at the same time as the WSLC command line tool is unsupported.");
+            var storagePath = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "wslc",
+                "sessions");
+            session = WslcSessionState.Connect(
+                $"wslc-cli-admin-{Environment.UserName}",
+                storagePath,
+                DefaultRepositoryUri);
+        }
+        else
+        {
+            session = WslcSessionState.Connect(Name, StoragePath, DefaultRepositoryUri);
+        }
+
         if (PassThru)
         {
             WriteObject(session);
