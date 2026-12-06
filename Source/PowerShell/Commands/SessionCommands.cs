@@ -50,22 +50,20 @@ public sealed class ConnectCommand : PSCmdlet
     protected override void ProcessRecord()
     {
         WslcSession session;
+
         if (UserCLI)
         {
             WriteWarning("Interacting with the User CLI at the same time as the WSLC command line tool is unsupported.");
-            var storagePath = Path.Combine(
+            Name = $"wslc-cli-{Environment.UserName}";
+            StoragePath = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                 "wslc",
-                "sessions");
-            session = WslcSessionState.Connect(
-                $"wslc-cli-admin-{Environment.UserName}",
-                storagePath,
-                DefaultRepositoryUri);
+                "sessions",
+                Name
+            );
         }
-        else
-        {
-            session = WslcSessionState.Connect(Name, StoragePath, DefaultRepositoryUri);
-        }
+
+        session = WslcSessionState.Connect(Name, StoragePath, DefaultRepositoryUri);
 
         if (PassThru)
         {
@@ -86,6 +84,19 @@ public sealed class DisconnectCommand : PSCmdlet
         if (session is not null)
         {
             WslcSessionState.Disconnect(session);
+        }
+    }
+}
+
+[Cmdlet(VerbsCommon.Get, "WSLCSession")]
+[OutputType(typeof(WslcSession))]
+public sealed class GetSessionCommand : PSCmdlet
+{
+    protected override void ProcessRecord()
+    {
+        foreach (var session in WslcSessionState.GetAll())
+        {
+            WriteObject(session);
         }
     }
 }

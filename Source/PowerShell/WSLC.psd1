@@ -11,6 +11,7 @@
     CmdletsToExport = @(
         'Connect-WSLC'
         'Disconnect-WSLC'
+        'Get-WSLCSession'
         'New-WSLContainer'
         'Get-WSLContainer'
         'Start-WSLContainer'

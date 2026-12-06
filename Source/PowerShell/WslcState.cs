@@ -9,10 +9,17 @@ public sealed record WslcSession(Session Session, string Name, string StoragePat
 
 public static class WslcSessionState
 {
-    private const int ErrorAlreadyExists = unchecked((int)0x800700b7);
     private static readonly object SyncRoot = new();
+    private static readonly HashSet<WslcSession> Sessions = [];
 
     public static WslcSession? Default { get; private set; }
+    public static IReadOnlyCollection<WslcSession> GetAll()
+    {
+        lock (SyncRoot)
+        {
+            return Sessions.ToArray();
+        }
+    }
 
     public static WslcSession Connect(
         string? requestedName,
@@ -21,42 +28,27 @@ public static class WslcSessionState
     {
         lock (SyncRoot)
         {
-            var useAutomaticName = string.IsNullOrWhiteSpace(requestedName);
-            var suffix = 1;
+            var name = requestedName?.Trim() ?? "pwsh";
+            var storagePath = requestedStoragePath ?? Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "wslc",
+                "sessions",
+                name);
 
-            while (true)
+            try
             {
-                var name = requestedName?.Trim();
-                if (useAutomaticName)
-                {
-                    name = suffix == 1 ? "pwsh" : $"pwsh-{suffix}";
-                }
-
-                var storagePath = requestedStoragePath ?? Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "wslc",
-                    name!);
-
-                Session? candidate = null;
-                try
-                {
-                    candidate = new Session(new SessionSettings(name!, storagePath));
-                    candidate.Start();
-                    var result = new WslcSession(candidate, name!, storagePath, defaultRepositoryUrl);
-                    Default = result;
-                    return result;
-                }
-                catch (Exception exception) when (useAutomaticName && exception.HResult == ErrorAlreadyExists)
-                {
-                    candidate?.Dispose();
-                    suffix++;
-                }
-                catch
-                {
-                    candidate?.Dispose();
-                    throw;
-                }
+                var candidate = new Session(new SessionSettings(name!, storagePath));
+                candidate.Start();
+                var result = new WslcSession(candidate, name!, storagePath, defaultRepositoryUrl);
+                Default = result;
+                Sessions.Add(result);
+                return result;
             }
+            catch
+            {
+                throw;
+            }
+
         }
     }
 
@@ -81,7 +73,12 @@ public static class WslcSessionState
             {
                 if (ReferenceEquals(Default, wslcSession))
                 {
-                    Default = null;
+                    Sessions.Remove(wslcSession);
+                    Default = Sessions.FirstOrDefault();
+                }
+                else
+                {
+                    Sessions.Remove(wslcSession);
                 }
 
                 ContainerState.Remove(session);

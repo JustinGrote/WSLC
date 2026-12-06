@@ -16,7 +16,9 @@ The module is published to `Artifacts\Output`.
 ```powershell
 Import-Module .\Artifacts\Output\PowerShell.WSLC.psd1
 
-$session = Connect-WSLSession -PassThru
+#This step is optional, the first command will auto-connect
+$session = Connect-WSLC -PassThru
+
 Import-WSLImage 'library/alpine:latest'
 $container = New-WSLContainer 'docker.io/library/alpine:latest' -Name demo
 $container | Start-WSLContainer
@@ -25,9 +27,10 @@ $container | Stop-WSLContainer
 Disconnect-WSLC
 ```
 
-`Connect-WSLSession` selects an automatic name and storage directory from `pwsh`,
+`Connect-WSLC` selects an automatic name and storage directory from `pwsh`,
 `pwsh-2`, and so on. Commands use that default session unless `-Session` is
 specified. If no default session exists, it is created automatically.
+Use `Get-WSLCSession` to list sessions connected in the current PowerShell process.
 
 To connect to the session used by the WSLC User CLI, use `Connect-WSLC
 -UserCLI`. This selects `wslc-cli-admin-<Username>` from
