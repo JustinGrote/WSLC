@@ -1,6 +1,6 @@
 @{
     RootModule = 'WSLC.PowerShell.dll'
-    ModuleVersion = '0.0.0-Source'
+    ModuleVersion = '0.0.0'
     GUID = 'c6ed3bf9-f9d0-4de5-94cf-5e09c7fc2c33'
     Author = 'Justin Grote'
     CompanyName = 'Unknown'
@@ -37,6 +37,7 @@
             Tags = @('WSL', 'Containers', 'Windows')
             LicenseUri = 'https://opensource.org/license/mit'
             ProjectUri = 'https://github.com/JustinGrote/WSLC'
+            Prerelease = 'Source'
         }
     }
 }
