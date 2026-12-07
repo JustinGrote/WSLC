@@ -5,11 +5,26 @@ It requires Windows and PowerShell 7.6 or newer.
 
 ## Quickstart
 
-Pull a cowsay image, create a container, and start it in one step:
+Pull a cowsay image and run it, and view the results.
 
 ```powershell
-Start-WSLContainer 'grycap/cowsay' | Receive-Job
+Start-WSLContainer 'grycap/cowsay' | Receive-Job -Wait
 ```
+```
+ _____________________________________
+/ If God had intended Man to Walk, He \
+\ would have given him Feet.          /
+ -------------------------------------
+        \   ^__^
+         \  (oo)\_______
+            (__)\       )\/\
+                ||----w |
+                ||     ||
+```
+
+WSL Containers are run and tracked with PowerShell jobs.
+
+NOTE: The `wslc` command line has a reserved namespace you cannot interact with via PowerShell, but you can interact with containers created in powershell with `wslc -session pwsh` (by default).
 
 The container runs the image's default cowsay process. The
 `Start-WSLContainer -Image` parameter set also accepts a local image archive or
