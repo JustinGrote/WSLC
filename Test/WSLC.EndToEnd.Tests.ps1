@@ -38,7 +38,8 @@ Describe 'WSLC cmdlet interactions' {
         $script:container | Should -Not -BeNullOrEmpty
         Get-WSLContainer -Identity $script:name -Session $script:session | Should -Not -BeNullOrEmpty
 
-        Start-WSLContainer -Container $script:container -Session $script:session
+        $job = Start-WSLContainer -Container $script:container -Session $script:session
+        $job | Should -BeOfType System.Management.Automation.Job
         Stop-WSLContainer -Container $script:container -TimeoutSeconds 10 -Session $script:session -Confirm:$false
 
         Remove-WSLContainer -Container $script:container -Force -Session $script:session -Confirm:$false

@@ -6,39 +6,93 @@ It requires Windows and PowerShell 7.6 or newer.
 ## Build
 
 ```powershell
-dotnet publish .\Source\Source.csproj
+dotnet publish .\WSLC.slnx
 ```
 
-The module is published to `Artifacts\Output`.
+The module is published to `Artifacts\Output\`.
 
-## Use
+## Quickstart
+
+Pull a cowsay image, create a container, and start it in one step:
 
 ```powershell
-Import-Module .\Artifacts\Output\PowerShell.WSLC.psd1
-
-#This step is optional, the first command will auto-connect
-$session = Connect-WSLC -PassThru
-
-Import-WSLImage 'library/alpine:latest'
-$container = New-WSLContainer 'docker.io/library/alpine:latest' -Name demo
-$container | Start-WSLContainer
-$container | Stop-WSLContainer
-
-# Pull an image, create a container, and start it in one step
-$container = Start-WSLContainer 'docker.io/library/alpine:latest' -Name demo -PassThru
-
-# Import a local archive or shorthand image name
-Import-WSLImage '.\alpine.tar' -Name alpine
-Import-WSLImage 'library/alpine:latest'
-
-Disconnect-WSLC
+Start-WSLContainer 'grycap/cowsay' | Receive-Job
 ```
 
-`Connect-WSLC` selects an automatic name and storage directory from `pwsh`,
-`pwsh-2`, and so on. Commands use that default session unless `-Session` is
-specified. If no default session exists, it is created automatically.
-Use `Get-WSLCSession` to list sessions connected in the current PowerShell process.
+The container runs the image's default cowsay process. The
+`Start-WSLContainer -Image` parameter set also accepts a local image archive or
+a repository shorthand. Registry names are resolved against the session's
+default repository, which is `docker.io` unless `-DefaultRepositoryUri` is
+provided to `Connect-WSLC`.
 
-The SDK cannot enumerate containers globally. `Get-WSLContainer` returns
-containers created and tracked by the current PowerShell process; it can also
-open an existing container by name or ID.
+`Start-WSLContainer` starts containers in event mode and returns a PowerShell
+job by default:
+
+```powershell
+$job = Start-WSLContainer `
+    -Image 'grycap/cowsay' `
+    -Name cowsay-job
+```
+
+Use `-NoJob` to start directly. Add `-PassThru` with `-NoJob` to return the
+container object:
+
+```powershell
+$container = Start-WSLContainer `
+    -Image 'grycap/cowsay' `
+    -Name cowsay-direct `
+    -NoJob `
+    -PassThru
+```
+
+## Sessions
+
+Creating a session is optional. The first WLC command automatically creates a
+default session. `Connect-WSLC -PassThru` creates or returns a session and also
+makes it the default.
+
+```powershell
+$session = Connect-WSLC -Name demo -PassThru
+Get-WSLCSession
+```
+
+Storage paths are selected automatically when `-StoragePath` is omitted. Names
+such as `pwsh`, `pwsh-2`, and so on are used for sessions created by repeated
+PowerShell processes. Commands use the default session unless `-Session` is
+specified. Disconnect only the session you own when sharing a process:
+
+```powershell
+Disconnect-WSLC -Session $session
+```
+
+## Images and containers
+
+```powershell
+Import-WSLImage 'docker.io/docker/whalesay:latest'
+Get-WSLImage
+
+$container = New-WSLContainer `
+    -Image 'docker.io/docker/whalesay:latest' `
+    -Name cowsay-demo
+$container | Start-WSLContainer -NoJob -PassThru
+$container | Stop-WSLContainer
+$container | Remove-WSLContainer -Force
+```
+
+`Import-WSLImage` accepts a registry image name or a local archive path. Use
+`-Name` to assign a name to an imported archive, `-PassThru` to write the pulled
+image name when pulling from a registry, and `-Session` to target another
+session.
+
+Use `Get-WSLContainer -Identity <name-or-id>` to open or retrieve a tracked
+container. The SDK cannot enumerate containers globally: `Get-WSLContainer`
+returns containers tracked by the current process and can open a container that
+is known by name or ID.
+
+## Autocomplete
+
+Press <kbd>Tab</kbd> after `-Image` or `-Name` on `Start-WSLContainer`, or after
+`-Image` on `Import-WSLImage`, to complete installed image names. The completer
+uses `-Session` when supplied and otherwise uses the default session.
+`Connect-WSLC -DefaultRepositoryUri` completes common registries such as
+`docker.io`, `mcr.microsoft.com`, and `ghcr.io`.
