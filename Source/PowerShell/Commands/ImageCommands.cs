@@ -185,6 +185,16 @@ public sealed class ImportWslImageCommand : WslcCommand
 
     private string? GetExistingLocalFilePath(string image)
     {
+        if (File.Exists(image))
+        {
+            return Path.GetFullPath(image);
+        }
+
+        if (image.Contains(':') && !Path.IsPathFullyQualified(image))
+        {
+            return null;
+        }
+
         try
         {
             var fullPath = System.IO.Path.GetFullPath(GetUnresolvedProviderPathFromPSPath(image));

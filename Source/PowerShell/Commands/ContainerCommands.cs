@@ -282,6 +282,16 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
 
     private string? GetExistingLocalFilePath(string image)
     {
+        if (System.IO.File.Exists(image))
+        {
+            return System.IO.Path.GetFullPath(image);
+        }
+
+        if (image.Contains(':') && !System.IO.Path.IsPathFullyQualified(image))
+        {
+            return null;
+        }
+
         try
         {
             var fullPath = System.IO.Path.GetFullPath(GetUnresolvedProviderPathFromPSPath(image));
