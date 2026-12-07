@@ -1,6 +1,6 @@
 @{
     RootModule = 'WSLC.PowerShell.dll'
-    ModuleVersion = '0.1.0'
+    ModuleVersion = '0.0.0-Source'
     GUID = 'c6ed3bf9-f9d0-4de5-94cf-5e09c7fc2c33'
     Author = 'Justin Grote'
     CompanyName = 'Unknown'

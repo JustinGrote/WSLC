@@ -3,14 +3,6 @@
 A .NET 10 binary PowerShell module for the `Microsoft.WSL.Containers` SDK.
 It requires Windows and PowerShell 7.6 or newer.
 
-## Build
-
-```powershell
-dotnet publish .\WSLC.slnx
-```
-
-The module is published to `Artifacts\Output\`.
-
 ## Quickstart
 
 Pull a cowsay image, create a container, and start it in one step:
@@ -88,6 +80,14 @@ Use `Get-WSLContainer -Identity <name-or-id>` to open or retrieve a tracked
 container. The SDK cannot enumerate containers globally: `Get-WSLContainer`
 returns containers tracked by the current process and can open a container that
 is known by name or ID.
+
+## Build
+
+```powershell
+dotnet publish .\WSLC.slnx
+```
+
+The module is published to `Artifacts\Output\`.
 
 ## Autocomplete
 
