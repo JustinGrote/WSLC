@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using Microsoft.WSL.Containers;
 
 namespace WSLC.PowerShell;
@@ -21,6 +22,61 @@ public static class WslcSessionState
         }
     }
 
+    public static COMException TranslateComException(COMException exception)
+    {
+        var errorName = Enum.GetName(typeof(Error), exception.HResult);
+        if (errorName is null)
+        {
+            return exception;
+        }
+
+        var error = (Error)exception.HResult;
+        var localizedMessage = GetEnglishErrorMessage(error);
+        var detailMessage = exception.Message.Trim();
+        const string missingTextMessage =
+            "The text associated with this error code could not be found.";
+        if (detailMessage.Contains(missingTextMessage, StringComparison.OrdinalIgnoreCase))
+        {
+            detailMessage = string.Empty;
+        }
+
+        var message = localizedMessage is null
+            ? $"{errorName}: {detailMessage}"
+            : string.IsNullOrEmpty(detailMessage)
+                ? $"{errorName}: {localizedMessage}"
+                : string.Equals(localizedMessage, detailMessage, StringComparison.Ordinal)
+                ? $"{errorName}: {detailMessage}"
+                : $"{errorName}: {localizedMessage} {detailMessage}";
+
+        return new COMException(message, exception.HResult);
+    }
+
+    private static string? GetEnglishErrorMessage(Error error)
+    {
+        return error switch
+        {
+            Error.ImageNotFound => "The image was not found.",
+            Error.ContainerPrefixAmbiguous => "The container name prefix is ambiguous.",
+            Error.ContainerNotFound => "The container was not found.",
+            Error.VolumeNotFound => "The volume was not found.",
+            Error.ContainerNotRunning => "The container is not running.",
+            Error.ContainerIsRunning => "The container is already running.",
+            Error.SessionReserved => "The session name is reserved.",
+            Error.InvalidSessionName => "The session name is invalid.",
+            Error.NetworkNotFound => "The network was not found.",
+            Error.WindowsUpdateSearchFailed => "The search for Windows updates failed.",
+            Error.SdkUpdateNeeded => "An SDK update is required.",
+            Error.ContainerDisabled => "Containers are disabled.",
+            Error.RegistryBlockedByPolicy => "The container registry is blocked by policy.",
+            Error.VolumeNotAvailable => "The volume is not available.",
+            Error.ContainerDeleted => "The container was deleted.",
+            Error.CapabilityAdditionsDisabled => "Capability additions are disabled.",
+            Error.RuntimeUpdateNeeded => "A runtime update is required.",
+            Error.NetworkPrefixAmbiguous => "The network name prefix is ambiguous.",
+            _ => null
+        };
+    }
+
     public static WslcSession Connect(
         string? requestedName,
         string? requestedStoragePath,
@@ -35,20 +91,34 @@ public static class WslcSessionState
                 "sessions",
                 name);
 
+            var existing = Sessions.FirstOrDefault(session =>
+                string.Equals(session.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                Default = existing;
+                return existing;
+            }
+
+            Session? candidate = null;
             try
             {
-                var candidate = new Session(new SessionSettings(name!, storagePath));
+                candidate = new Session(new SessionSettings(name!, storagePath));
                 candidate.Start();
                 var result = new WslcSession(candidate, name!, storagePath, defaultRepositoryUrl);
                 Default = result;
                 Sessions.Add(result);
                 return result;
             }
+            catch (COMException exception)
+            {
+                candidate?.Dispose();
+                throw TranslateComException(exception);
+            }
             catch
             {
+                candidate?.Dispose();
                 throw;
             }
-
         }
     }
 
@@ -68,6 +138,10 @@ public static class WslcSessionState
             try
             {
                 session.Terminate();
+            }
+            catch (COMException exception)
+            {
+                throw TranslateComException(exception);
             }
             finally
             {

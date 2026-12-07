@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Management.Automation;
 using System.Management.Automation.Language;
-using Microsoft.WSL.Containers;
 
 namespace WSLC.PowerShell;
 
@@ -36,10 +35,7 @@ public sealed class ConnectCommand : PSCmdlet
     [ValidateNotNullOrEmpty]
     public string? StoragePath { get; set; }
 
-    [Parameter(Mandatory = true, ParameterSetName = "UserCLI")]
-    public SwitchParameter UserCLI { get; set; }
-
-    [Parameter]
+  [Parameter]
     [ValidateNotNullOrEmpty]
     [ArgumentCompleter(typeof(DefaultRepositoryUriCompleter))]
     public string DefaultRepositoryUri { get; set; } = "docker.io";
@@ -51,19 +47,7 @@ public sealed class ConnectCommand : PSCmdlet
     {
         WslcSession session;
 
-        if (UserCLI)
-        {
-            WriteWarning("Interacting with the User CLI at the same time as the WSLC command line tool is unsupported.");
-            Name = $"wslc-cli-{Environment.UserName}";
-            StoragePath = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "wslc",
-                "sessions",
-                Name
-            );
-        }
-
-        session = WslcSessionState.Connect(Name, StoragePath, DefaultRepositoryUri);
+    session = WslcSessionState.Connect(Name, StoragePath, DefaultRepositoryUri);
 
         if (PassThru)
         {

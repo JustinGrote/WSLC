@@ -11,6 +11,26 @@
         <Name>ContainerInfo</Name>
         <GetScriptBlock>[WSLC.PowerShell.GetWslContainerCommand]::ReadInspect($this)</GetScriptBlock>
       </ScriptProperty>
+      <ScriptProperty>
+        <Name>Name</Name>
+        <GetScriptBlock>$this.ContainerInfo.Name.TrimStart('/')</GetScriptBlock>
+      </ScriptProperty>
+      <ScriptProperty>
+        <Name>State</Name>
+        <GetScriptBlock>$this.ContainerInfo.State.Status</GetScriptBlock>
+      </ScriptProperty>
+      <ScriptProperty>
+        <Name>Image</Name>
+        <GetScriptBlock>$this.ContainerInfo.Config.Image</GetScriptBlock>
+      </ScriptProperty>
+      <ScriptProperty>
+        <Name>StartedAt</Name>
+        <GetScriptBlock>$this.ContainerInfo.State.StartedAt?.ToLocalTime()</GetScriptBlock>
+      </ScriptProperty>
+      <ScriptProperty>
+        <Name>FinishedAt</Name>
+        <GetScriptBlock>$this.ContainerInfo.State.FinishedAt?.ToLocalTime()</GetScriptBlock>
+      </ScriptProperty>
     </Members>
   </Type>
   <Type>

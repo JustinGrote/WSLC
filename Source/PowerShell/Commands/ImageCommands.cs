@@ -1,4 +1,6 @@
 using System.Management.Automation;
+using System.Collections;
+using System.Management.Automation.Language;
 using Microsoft.WSL.Containers;
 using Windows.Security.Cryptography;
 using System.Runtime.InteropServices.WindowsRuntime;
@@ -6,6 +8,48 @@ using WinRT;
 using Windows.Storage.Streams;
 
 namespace WSLC.PowerShell;
+
+public sealed class InstalledImageCompleter : IArgumentCompleter
+{
+    public IEnumerable<CompletionResult> CompleteArgument(
+        string commandName,
+        string parameterName,
+        string wordToComplete,
+        CommandAst commandAst,
+        IDictionary fakeBoundParameters)
+    {
+        WslcSession? wslcSession = fakeBoundParameters.Contains("Session")
+            ? fakeBoundParameters["Session"] as WslcSession
+            : null;
+
+        wslcSession ??= WslcSessionState.Default;
+        if (wslcSession is null)
+        {
+            yield break;
+        }
+
+        IEnumerable<string> names;
+        try
+        {
+            names = wslcSession.Session.GetImages()
+                .Select(image => image.Name)
+                .Where(name => !string.IsNullOrEmpty(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+        }
+        catch (Exception)
+        {
+            yield break;
+        }
+
+        foreach (var name in names)
+        {
+            if (name.StartsWith(wordToComplete, StringComparison.OrdinalIgnoreCase))
+            {
+                yield return new CompletionResult(name, name, CompletionResultType.ParameterValue, name);
+            }
+        }
+    }
+}
 
 public static class ImageInfoExtensions
 {
@@ -83,20 +127,16 @@ public sealed class RemoveWslImageCommand : WslcCommand
     ConfirmImpact = ConfirmImpact.Medium)]
 public sealed class ImportWslImageCommand : WslcCommand
 {
-    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Path", ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
+    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
     [ValidateNotNullOrEmpty]
-    public string Path { get; set; } = string.Empty;
+    [ArgumentCompleter(typeof(InstalledImageCompleter))]
+    public string Image { get; set; } = string.Empty;
 
-    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "URL", ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
-    [Alias("Uri")]
-    [ValidateNotNullOrEmpty]
-    public string Url { get; set; } = string.Empty;
-
-    [Parameter(Position = 1, ParameterSetName = "Path")]
+    [Parameter(Position = 1)]
     [ValidateNotNullOrEmpty]
     public string? Name { get; set; }
 
-    [Parameter(ParameterSetName = "URL")]
+    [Parameter]
     public string? RegistryAuth { get; set; }
 
     [Parameter]
@@ -104,10 +144,12 @@ public sealed class ImportWslImageCommand : WslcCommand
 
     protected override void ProcessRecord()
     {
-        if (ParameterSetName == "URL")
+        var wslcSession = Session ?? WslcSessionState.EnsureDefault();
+        var localPath = GetExistingLocalFilePath(Image);
+
+        if (localPath is null)
         {
-            var wslcSession = Session ?? WslcSessionState.EnsureDefault();
-            var url = ResolveRepositoryUrl(Url, wslcSession.DefaultRepositoryUrl);
+            var url = ResolveRepositoryUrl(Image, wslcSession.DefaultRepositoryUrl);
             if (!ShouldProcess(url, "Pull WSL image"))
             {
                 return;
@@ -125,8 +167,7 @@ public sealed class ImportWslImageCommand : WslcCommand
             return;
         }
 
-        var fullPath = System.IO.Path.GetFullPath(GetUnresolvedProviderPathFromPSPath(Path));
-        if (!ShouldProcess(fullPath, Name is null ? "Load WSL images" : $"Import WSL image as {Name}"))
+        if (!ShouldProcess(localPath, Name is null ? "Load WSL images" : $"Import WSL image as {Name}"))
         {
             return;
         }
@@ -134,15 +175,32 @@ public sealed class ImportWslImageCommand : WslcCommand
         var session = ResolveSession();
         if (Name is null)
         {
-            session.LoadImage(fullPath);
+            session.LoadImage(localPath);
         }
         else
         {
-            session.ImportImage(fullPath, Name);
+            session.ImportImage(localPath, Name);
         }
     }
 
-    private static string ResolveRepositoryUrl(string url, string defaultRepositoryUrl)
+    private string? GetExistingLocalFilePath(string image)
+    {
+        try
+        {
+            var fullPath = System.IO.Path.GetFullPath(GetUnresolvedProviderPathFromPSPath(image));
+            return System.IO.File.Exists(fullPath) ? fullPath : null;
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException
+            or NotSupportedException
+            or System.IO.PathTooLongException
+            or System.Security.SecurityException)
+        {
+            return null;
+        }
+    }
+
+    internal static string ResolveRepositoryUrl(string url, string defaultRepositoryUrl)
     {
         if (Uri.TryCreate(url, UriKind.Absolute, out _))
         {

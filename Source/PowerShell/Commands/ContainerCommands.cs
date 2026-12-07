@@ -146,7 +146,7 @@ public sealed class GetWslContainerCommand : WslcCommand
 
 public abstract class ContainerPipelineCommand : WslcCommand
 {
-    [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Container", ValueFromPipeline = true)]
     public Container Container { get; set; } = null!;
 
     [Parameter]
@@ -161,17 +161,161 @@ public abstract class ContainerPipelineCommand : WslcCommand
     }
 }
 
-[Cmdlet(VerbsLifecycle.Start, "WSLContainer", SupportsShouldProcess = true)]
+[Cmdlet(VerbsLifecycle.Start, "WSLContainer", SupportsShouldProcess = true, DefaultParameterSetName = "Container")]
 public sealed class StartWslContainerCommand : ContainerPipelineCommand
 {
+    [Parameter]
+    public SwitchParameter AsJob { get; set; }
+
+    [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Image", ValueFromPipeline = true, ValueFromPipelineByPropertyName = true)]
+    [ValidateNotNullOrEmpty]
+    [ArgumentCompleter(typeof(InstalledImageCompleter))]
+    public string Image { get; set; } = string.Empty;
+
+    [Parameter(Position = 1, ParameterSetName = "Image")]
+    [ValidateNotNullOrEmpty]
+    [ArgumentCompleter(typeof(InstalledImageCompleter))]
+    public string? Name { get; set; }
+
+    [Parameter(ParameterSetName = "Image")]
+    public string? RegistryAuth { get; set; }
+
     protected override void ProcessRecord()
     {
-        _ = ResolveSession();
-        if (ShouldProcess(Container.Id, "Start WSL container"))
+        var wslcSession = Session ?? WslcSessionState.EnsureDefault();
+        var session = wslcSession.Session;
+
+        if (ParameterSetName == "Container")
         {
-            Container.Start();
-            WriteContainer();
+            if (!ShouldProcess(Container.Id, "Start WSL container"))
+            {
+                return;
+            }
+
+            if (AsJob)
+            {
+                var eventContainer = session.OpenContainer(Container.Id, ProcessOutputMode.Event);
+                var job = new ContainerJob(eventContainer);
+                JobRepository.Add(job);
+                job.StartJobAsync();
+                WriteObject(job);
+            }
+            else
+            {
+                Container.Start();
+                WriteContainer();
+            }
+            return;
         }
+
+        string imageName = string.Empty;
+        string target;
+
+        var localPath = GetExistingLocalFilePath(Image);
+
+        if (localPath is null)
+        {
+            imageName = ImportWslImageCommand.ResolveRepositoryUrl(Image, wslcSession.DefaultRepositoryUrl);
+            target = imageName;
+        }
+        else
+        {
+            target = localPath;
+        }
+
+        if (!ShouldProcess(target, $"Pull/import WSL image and create/start WSL container{(Name is null ? string.Empty : $" named {Name}")}"))
+        {
+            return;
+        }
+
+        if (localPath is null)
+        {
+            session.PullImage(new PullImageOptions(imageName)
+            {
+                RegistryAuth = RegistryAuth ?? string.Empty
+            });
+        }
+        else
+        {
+            if (Name is null)
+            {
+                imageName = ResolveImportedImageName(session, localPath);
+            }
+            else
+            {
+                session.ImportImage(localPath, Name);
+                imageName = Name;
+            }
+        }
+
+        var settings = new ContainerSettings(imageName);
+        if (AsJob)
+        {
+            settings.InitProcess = new ProcessSettings
+            {
+                OutputMode = ProcessOutputMode.Event
+            };
+        }
+        if (Name is not null)
+        {
+            settings.Name = Name;
+        }
+
+        var container = session.CreateContainer(settings);
+        ContainerState.Add(session, Name, container);
+        if (AsJob)
+        {
+            var job = new ContainerJob(container);
+            JobRepository.Add(job);
+            job.StartJobAsync();
+            WriteObject(job);
+        }
+        else
+        {
+            container.Start();
+            if (PassThru)
+            {
+                WriteObject(container);
+            }
+        }
+    }
+
+    private string? GetExistingLocalFilePath(string image)
+    {
+        try
+        {
+            var fullPath = System.IO.Path.GetFullPath(GetUnresolvedProviderPathFromPSPath(image));
+            return System.IO.File.Exists(fullPath) ? fullPath : null;
+        }
+        catch (Exception exception) when (
+            exception is ArgumentException
+            or NotSupportedException
+            or System.IO.PathTooLongException
+            or System.Security.SecurityException)
+        {
+            return null;
+        }
+    }
+
+    private static string ResolveImportedImageName(Session session, string fullPath)
+    {
+        var existingNames = session.GetImages()
+            .Select(image => image.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        session.LoadImage(fullPath);
+
+        var loadedImages = session.GetImages()
+            .Where(image => !existingNames.Contains(image.Name))
+            .ToArray();
+
+        if (loadedImages.Length == 1)
+        {
+            return loadedImages[0].Name;
+        }
+
+        throw new InvalidOperationException(
+            "Could not determine the image name after loading the archive. Specify -Name to import it under an explicit name.");
     }
 }
 

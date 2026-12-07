@@ -39,20 +39,16 @@
         <TableRowEntries>
           <TableRowEntry>
             <TableColumnItems>
+              <TableColumnItem><PropertyName>Name</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>State</PropertyName></TableColumnItem>
+              <TableColumnItem><PropertyName>Image</PropertyName></TableColumnItem>
               <TableColumnItem>
-                <ScriptBlock>$_.ContainerInfo.Name</ScriptBlock>
+                <PropertyName>StartedAt</PropertyName>
+                <FormatString>{0:yyyy-MM-dd HH:mm:ss}</FormatString>
               </TableColumnItem>
               <TableColumnItem>
-                <ScriptBlock>$_.ContainerInfo.State.Status</ScriptBlock>
-              </TableColumnItem>
-              <TableColumnItem>
-                <ScriptBlock>$_.ContainerInfo.Config.Image</ScriptBlock>
-              </TableColumnItem>
-              <TableColumnItem>
-                <ScriptBlock>$_.ContainerInfo.State.StartedAt</ScriptBlock>
-              </TableColumnItem>
-              <TableColumnItem>
-                <ScriptBlock>$_.ContainerInfo.State.FinishedAt</ScriptBlock>
+                <PropertyName>FinishedAt</PropertyName>
+                <FormatString>{0:yyyy-MM-dd HH:mm:ss}</FormatString>
               </TableColumnItem>
             </TableColumnItems>
           </TableRowEntry>

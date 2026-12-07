@@ -24,6 +24,13 @@ $container = New-WSLContainer 'docker.io/library/alpine:latest' -Name demo
 $container | Start-WSLContainer
 $container | Stop-WSLContainer
 
+# Pull an image, create a container, and start it in one step
+$container = Start-WSLContainer 'docker.io/library/alpine:latest' -Name demo -PassThru
+
+# Import a local archive or shorthand image name
+Import-WSLImage '.\alpine.tar' -Name alpine
+Import-WSLImage 'library/alpine:latest'
+
 Disconnect-WSLC
 ```
 
@@ -31,11 +38,6 @@ Disconnect-WSLC
 `pwsh-2`, and so on. Commands use that default session unless `-Session` is
 specified. If no default session exists, it is created automatically.
 Use `Get-WSLCSession` to list sessions connected in the current PowerShell process.
-
-To connect to the session used by the WSLC User CLI, use `Connect-WSLC
--UserCLI`. This selects `wslc-cli-admin-<Username>` from
-`%LOCALAPPDATA%\wslc\sessions`. Interacting with that session while the WSLC
-command line tool is also running is unsupported.
 
 The SDK cannot enumerate containers globally. `Get-WSLContainer` returns
 containers created and tracked by the current PowerShell process; it can also
