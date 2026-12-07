@@ -19,7 +19,7 @@ Describe 'New-WSLContainer' {
     It 'requires Image and exposes container settings' {
         $command = Get-Command New-WSLContainer
         $command.Parameters.Image.Attributes.Mandatory | Should -Contain $true
-        foreach ($name in 'Name','HostName','DomainName','NetworkingMode','EnableGpu','Privileged','AutoRemove','PortMappings','Volumes','NamedVolumes','Networks','Session') {
+        foreach ($name in 'Name','HostName','DomainName','NetworkingMode','EnableGpu','Privileged','AutoRemove','CapAdd','CapDrop','PortMappings','Volumes','NamedVolumes','Networks','Session') {
             $command.Parameters.Keys | Should -Contain $name
         }
     }

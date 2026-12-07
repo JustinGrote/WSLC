@@ -6,9 +6,122 @@ using Microsoft.WSL.Containers;
 
 namespace WSLC.PowerShell;
 
+public abstract class ContainerSettingsCommand : WslcCommand
+{
+  [Parameter]
+  [ValidateNotNullOrEmpty]
+  public string? HostName { get; set; }
+
+  [Parameter]
+  [ValidateNotNullOrEmpty]
+  public string? DomainName { get; set; }
+
+  [Parameter]
+  public ContainerNetworkingMode? NetworkingMode { get; set; }
+
+  [Parameter]
+  [Alias("Gpus")]
+  public SwitchParameter EnableGpu { get; set; }
+
+  [Parameter]
+  public SwitchParameter Privileged { get; set; }
+
+  [Parameter]
+  [Alias("Remove")]
+  public SwitchParameter AutoRemove { get; set; }
+
+  [Parameter]
+  [ValidateNotNull]
+  public string[] CapAdd { get; set; } = [];
+
+  [Parameter]
+  [ValidateNotNull]
+  public string[] CapDrop { get; set; } = [];
+
+  [Parameter]
+  [ValidateNotNull]
+  public ContainerPortMapping[] PortMappings { get; set; } = [];
+
+  [Parameter]
+  [ValidateNotNull]
+  public ContainerVolume[] Volumes { get; set; } = [];
+
+  [Parameter]
+  [ValidateNotNull]
+  public ContainerNamedVolume[] NamedVolumes { get; set; } = [];
+
+  [Parameter]
+  [ValidateNotNull]
+  public ContainerNetwork[] Networks { get; set; } = [];
+
+  protected ContainerSettings BuildContainerSettings(string imageName)
+  {
+    var settings = new ContainerSettings(imageName)
+    {
+      EnableGpu = EnableGpu,
+      Privileged = Privileged,
+      EnableAutoRemove = AutoRemove
+    };
+
+    if (HostName is not null)
+    {
+      settings.HostName = HostName;
+    }
+    if (DomainName is not null)
+    {
+      settings.DomainName = DomainName;
+    }
+    if (NetworkingMode.HasValue)
+    {
+      settings.NetworkingMode = NetworkingMode.Value;
+    }
+
+    foreach (var capability in CapAdd)
+    {
+      settings.CapabilityAdditions.Add(capability);
+    }
+    foreach (var capability in CapDrop)
+    {
+      settings.CapabilityDrops.Add(capability);
+    }
+    foreach (var mapping in PortMappings)
+    {
+      settings.PortMappings.Add(mapping);
+    }
+    foreach (var volume in Volumes)
+    {
+      settings.Volumes.Add(volume);
+    }
+    foreach (var volume in NamedVolumes)
+    {
+      settings.NamedVolumes.Add(volume);
+    }
+    foreach (var network in Networks)
+    {
+      settings.Networks.Add(network);
+    }
+
+    return settings;
+  }
+
+  protected bool HasContainerSettingsOverrides =>
+    HostName is not null ||
+    DomainName is not null ||
+    NetworkingMode.HasValue ||
+    EnableGpu ||
+    Privileged ||
+    AutoRemove ||
+    CapAdd.Length > 0 ||
+    CapDrop.Length > 0 ||
+    PortMappings.Length > 0 ||
+    Volumes.Length > 0 ||
+    NamedVolumes.Length > 0 ||
+    Networks.Length > 0;
+}
+
 [Cmdlet(VerbsCommon.New, "WSLContainer", SupportsShouldProcess = true, ConfirmImpact = ConfirmImpact.Medium)]
 [OutputType(typeof(Container))]
-public sealed class NewWslContainerCommand : WslcCommand
+public sealed class NewWslContainerCommand : ContainerSettingsCommand
 {
   [Parameter(Mandatory = true, Position = 0)]
   [ValidateNotNullOrEmpty]
@@ -18,36 +131,6 @@ public sealed class NewWslContainerCommand : WslcCommand
   [ValidateNotNullOrEmpty]
   public string? Name { get; set; }
 
-  [Parameter]
-  public string? HostName { get; set; }
-
-  [Parameter]
-  public string? DomainName { get; set; }
-
-  [Parameter]
-  public ContainerNetworkingMode? NetworkingMode { get; set; }
-
-  [Parameter]
-  public SwitchParameter EnableGpu { get; set; }
-
-  [Parameter]
-  public SwitchParameter Privileged { get; set; }
-
-  [Parameter]
-  public SwitchParameter AutoRemove { get; set; }
-
-  [Parameter]
-  public ContainerPortMapping[] PortMappings { get; set; } = [];
-
-  [Parameter]
-  public ContainerVolume[] Volumes { get; set; } = [];
-
-  [Parameter]
-  public ContainerNamedVolume[] NamedVolumes { get; set; } = [];
-
-  [Parameter]
-  public ContainerNetwork[] Networks { get; set; } = [];
-
   protected override void ProcessRecord()
   {
     if (!ShouldProcess(Name ?? Image, "Create WSL container"))
@@ -56,51 +139,11 @@ public sealed class NewWslContainerCommand : WslcCommand
     }
 
     var session = ResolveSession();
-    var settings = new ContainerSettings(Image)
-    {
-      EnableGpu = EnableGpu,
-      Privileged = Privileged,
-      EnableAutoRemove = AutoRemove
-    };
+    var settings = BuildContainerSettings(Image);
 
     if (Name is not null)
     {
       settings.Name = Name;
-    }
-
-    if (HostName is not null)
-    {
-      settings.HostName = HostName;
-    }
-
-    if (DomainName is not null)
-    {
-      settings.DomainName = DomainName;
-    }
-
-    if (NetworkingMode.HasValue)
-    {
-      settings.NetworkingMode = NetworkingMode.Value;
-    }
-
-    foreach (var mapping in PortMappings)
-    {
-      settings.PortMappings.Add(mapping);
-    }
-
-    foreach (var volume in Volumes)
-    {
-      settings.Volumes.Add(volume);
-    }
-
-    foreach (var volume in NamedVolumes)
-    {
-      settings.NamedVolumes.Add(volume);
-    }
-
-    foreach (var network in Networks)
-    {
-      settings.Networks.Add(network);
     }
 
     var container = session.CreateContainer(settings);
@@ -146,7 +189,7 @@ public sealed class GetWslContainerCommand : WslcCommand
   }
 }
 
-public abstract class ContainerPipelineCommand : WslcCommand
+public abstract class ContainerPipelineCommand : ContainerSettingsCommand
 {
   [Parameter(Mandatory = true, Position = 0, ParameterSetName = "Container", ValueFromPipeline = true)]
   public Container Container { get; set; } = null!;
@@ -183,6 +226,21 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
   [Parameter(ParameterSetName = "Image")]
   public string? RegistryAuth { get; set; }
 
+  [Parameter(ParameterSetName = "Image")]
+  [ValidateNotNullOrEmpty]
+  public string? CidFile { get; set; }
+
+  [Parameter(ParameterSetName = "Image")]
+  [ValidateNotNullOrEmpty]
+  public string? EnvFile { get; set; }
+
+  [Parameter(ParameterSetName = "Image")]
+  [ValidateSet("always", "missing", "never")]
+  public string Pull { get; set; } = "missing";
+
+  [Parameter(ParameterSetName = "Image")]
+  public SwitchParameter Interactive { get; set; }
+
   [Parameter(ParameterSetName = "Container")]
   [Parameter(ParameterSetName = "Image")]
   [ValidateNotNullOrEmpty]
@@ -201,10 +259,12 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
   [Parameter(ParameterSetName = "Container")]
   [Parameter(ParameterSetName = "Image")]
   [ValidateNotNullOrEmpty]
+  [Alias("Workdir")]
   public string? WorkingDirectory { get; set; }
 
   [Parameter(ParameterSetName = "Container")]
   [Parameter(ParameterSetName = "Image")]
+  [Alias("Env")]
   public Hashtable? Environment { get; set; }
 
   private static string[] GetEntrypoint(ContainerInfo info)
@@ -232,7 +292,8 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
   {
     var settings = new ProcessSettings
     {
-      OutputMode = outputMode
+      OutputMode = outputMode,
+      EnableStandardInput = Interactive
     };
 
     if (Command.Length > 0)
@@ -249,13 +310,36 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
     {
       settings.WorkingDirectory = WorkingDirectory;
     }
+    var variables = new Dictionary<string, string>(StringComparer.Ordinal);
+    if (EnvFile is not null)
+    {
+      foreach (var line in File.ReadAllLines(EnvFile))
+      {
+        var trimmed = line.Trim();
+        if (trimmed.Length == 0 || trimmed.StartsWith('#'))
+        {
+          continue;
+        }
+        var separator = trimmed.IndexOf('=');
+        if (separator < 0)
+        {
+          variables[trimmed] = string.Empty;
+        }
+        else
+        {
+          variables[trimmed[..separator]] = trimmed[(separator + 1)..];
+        }
+      }
+    }
     if (Environment is not null)
     {
-      var variables = new Dictionary<string, string>(StringComparer.Ordinal);
       foreach (System.Collections.DictionaryEntry entry in Environment)
       {
         variables[entry.Key?.ToString() ?? string.Empty] = entry.Value?.ToString() ?? string.Empty;
       }
+    }
+    if (variables.Count > 0)
+    {
       settings.EnvironmentVariables = variables;
     }
 
@@ -269,8 +353,10 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
 
     if (ParameterSetName == "Container")
     {
-      if (Command.Length > 0 || Entrypoint is not null || Arguments.Length > 0 ||
-          WorkingDirectory is not null || Environment is not null)
+      if (HasContainerSettingsOverrides ||
+          Command.Length > 0 || Entrypoint is not null || Arguments.Length > 0 ||
+          WorkingDirectory is not null || Environment is not null ||
+          EnvFile is not null || Interactive || CidFile is not null)
       {
         throw new InvalidOperationException(
           "Process settings can only be changed when creating a container from an image.");
@@ -317,15 +403,24 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
       return;
     }
 
-    if (localPath is null)
+    if (localPath is null && Pull != "never")
     {
-      session.PullImage(new PullImageOptions(imageName)
+      var shouldPull = Pull == "always" ||
+        !session.GetImages().Any(image => string.Equals(image.Name, imageName, StringComparison.OrdinalIgnoreCase));
+      if (shouldPull)
       {
-        RegistryAuth = RegistryAuth ?? string.Empty
-      });
+        session.PullImage(new PullImageOptions(imageName)
+        {
+          RegistryAuth = RegistryAuth ?? string.Empty
+        });
+      }
     }
     else
     {
+      if (localPath is null)
+      {
+        throw new InvalidOperationException("Unable to resolve the local image path.");
+      }
       if (Name is null)
       {
         imageName = ResolveImportedImageName(session, localPath);
@@ -337,8 +432,12 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
       }
     }
 
-    var settings = new ContainerSettings(imageName);
+    var settings = BuildContainerSettings(imageName);
     var outputMode = NoJob ? ProcessOutputMode.Discard : ProcessOutputMode.Event;
+    if (Name is not null)
+    {
+      settings.Name = Name;
+    }
     if (Entrypoint is null && Arguments.Length > 0)
     {
       var probe = session.CreateContainer(new ContainerSettings(imageName));
@@ -356,7 +455,8 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
       }
     }
     else if (!NoJob || Command.Length > 0 || Entrypoint is not null ||
-             WorkingDirectory is not null || Environment is not null)
+             WorkingDirectory is not null || Environment is not null ||
+             EnvFile is not null || Interactive)
     {
       settings.InitProcess = BuildProcessSettings(outputMode);
     }
@@ -366,6 +466,10 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
     }
 
     var container = session.CreateContainer(settings);
+    if (CidFile is not null)
+    {
+      File.WriteAllText(CidFile, container.Id);
+    }
     ContainerState.Add(session, Name, container);
     if (!NoJob)
     {
