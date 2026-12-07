@@ -4,7 +4,7 @@
     GUID = 'c6ed3bf9-f9d0-4de5-94cf-5e09c7fc2c33'
     Author = 'Justin Grote'
     CompanyName = 'Unknown'
-    Copyright = '(c) Justin Grote. All rights reserved.'
+    Copyright = '(c) 2026 Justin Grote'
     Description = 'PowerShell cmdlets for Microsoft WSL Containers.'
     PowerShellVersion = '7.6'
     CompatiblePSEditions = @('Core')
@@ -36,7 +36,7 @@
         PSData = @{
             Tags = @('WSL', 'Containers', 'Windows')
             LicenseUri = 'https://opensource.org/license/mit'
-            ProjectUri = 'https://github.com/microsoft/WSL'
+            ProjectUri = 'https://github.com/JustinGrote/WSLC'
         }
     }
 }
