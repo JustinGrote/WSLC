@@ -1,4 +1,5 @@
 using System.Management.Automation;
+using System.Collections;
 using System.Text.Json;
 
 using Microsoft.WSL.Containers;
@@ -182,6 +183,85 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
   [Parameter(ParameterSetName = "Image")]
   public string? RegistryAuth { get; set; }
 
+  [Parameter(ParameterSetName = "Container")]
+  [Parameter(ParameterSetName = "Image")]
+  [ValidateNotNullOrEmpty]
+  public string[] Command { get; set; } = [];
+
+  [Parameter(ParameterSetName = "Container")]
+  [Parameter(ParameterSetName = "Image")]
+  [ValidateNotNullOrEmpty]
+  public string? Entrypoint { get; set; }
+
+  [Parameter(ParameterSetName = "Container")]
+  [Parameter(ParameterSetName = "Image")]
+  [ValidateNotNullOrEmpty]
+  public string[] Arguments { get; set; } = [];
+
+  [Parameter(ParameterSetName = "Container")]
+  [Parameter(ParameterSetName = "Image")]
+  [ValidateNotNullOrEmpty]
+  public string? WorkingDirectory { get; set; }
+
+  [Parameter(ParameterSetName = "Container")]
+  [Parameter(ParameterSetName = "Image")]
+  public Hashtable? Environment { get; set; }
+
+  private static string[] GetEntrypoint(ContainerInfo info)
+  {
+    if (info.Config?.Entrypoint is not { } entrypoint)
+    {
+      return [];
+    }
+
+    if (entrypoint.ValueKind == JsonValueKind.String)
+    {
+      return entrypoint.GetString() is { } value ? [value] : [];
+    }
+    if (entrypoint.ValueKind == JsonValueKind.Array)
+    {
+      return entrypoint.EnumerateArray()
+        .Where(item => item.ValueKind == JsonValueKind.String)
+        .Select(item => item.GetString()!)
+        .ToArray();
+    }
+    return [];
+  }
+
+  private ProcessSettings BuildProcessSettings(ProcessOutputMode outputMode)
+  {
+    var settings = new ProcessSettings
+    {
+      OutputMode = outputMode
+    };
+
+    if (Command.Length > 0)
+    {
+      settings.CommandLine = Command;
+    }
+    if (Entrypoint is not null)
+    {
+      settings.CommandLine = Arguments.Length == 0
+        ? [Entrypoint]
+        : [Entrypoint, .. Arguments];
+    }
+    if (WorkingDirectory is not null)
+    {
+      settings.WorkingDirectory = WorkingDirectory;
+    }
+    if (Environment is not null)
+    {
+      var variables = new Dictionary<string, string>(StringComparer.Ordinal);
+      foreach (System.Collections.DictionaryEntry entry in Environment)
+      {
+        variables[entry.Key?.ToString() ?? string.Empty] = entry.Value?.ToString() ?? string.Empty;
+      }
+      settings.EnvironmentVariables = variables;
+    }
+
+    return settings;
+  }
+
   protected override void ProcessRecord()
   {
     var wslcSession = Session ?? WslcSessionState.EnsureDefault();
@@ -189,6 +269,13 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
 
     if (ParameterSetName == "Container")
     {
+      if (Command.Length > 0 || Entrypoint is not null || Arguments.Length > 0 ||
+          WorkingDirectory is not null || Environment is not null)
+      {
+        throw new InvalidOperationException(
+          "Process settings can only be changed when creating a container from an image.");
+      }
+
       if (!ShouldProcess(Container.Id, "Start WSL container"))
       {
         return;
@@ -251,12 +338,27 @@ public sealed class StartWslContainerCommand : ContainerPipelineCommand
     }
 
     var settings = new ContainerSettings(imageName);
-    if (!NoJob)
+    var outputMode = NoJob ? ProcessOutputMode.Discard : ProcessOutputMode.Event;
+    if (Entrypoint is null && Arguments.Length > 0)
     {
-      settings.InitProcess = new ProcessSettings
+      var probe = session.CreateContainer(new ContainerSettings(imageName));
+      try
       {
-        OutputMode = ProcessOutputMode.Event
-      };
+        var configuredEntrypoint = GetEntrypoint(GetWslContainerCommand.ReadInspect(probe));
+        settings.InitProcess = BuildProcessSettings(outputMode);
+        settings.InitProcess.CommandLine = configuredEntrypoint.Length == 0
+          ? Arguments
+          : [.. configuredEntrypoint, .. Arguments];
+      }
+      finally
+      {
+        probe.Delete(DeleteContainerOption.Force);
+      }
+    }
+    else if (!NoJob || Command.Length > 0 || Entrypoint is not null ||
+             WorkingDirectory is not null || Environment is not null)
+    {
+      settings.InitProcess = BuildProcessSettings(outputMode);
     }
     if (Name is not null)
     {

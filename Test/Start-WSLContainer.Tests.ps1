@@ -20,7 +20,7 @@ Describe 'Start-WSLContainer' {
         $command = Get-Command Start-WSLContainer
         $command.ParameterSets.Name | Should -Contain 'Container'
         $command.ParameterSets.Name | Should -Contain 'Image'
-        foreach ($name in 'NoJob','PassThru','RegistryAuth','Name','Session') {
+        foreach ($name in 'NoJob','PassThru','RegistryAuth','Name','Session','Command','Entrypoint','Arguments','WorkingDirectory','Environment') {
             $command.Parameters.Keys | Should -Contain $name
         }
     }
